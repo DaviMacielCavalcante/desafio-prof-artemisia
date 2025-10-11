@@ -1,6 +1,6 @@
-#curl -s 'https://wttr.in/' \
-#-H "Accept-Language: pt-br" \
-#-H 'user-agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' > previsao.html
+curl -s 'https://wttr.in/' \
+-H "Accept-Language: pt-br" \
+-H 'user-agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' > previsao.html
 
 current=$(cat previsao.html)
 
@@ -26,7 +26,7 @@ echo "Sensação térmica : $termic_sensation ºC"
 future_weather=$(echo "$current" | sed -n '/┤.*├/,/<\/pre>/p')
 
 days_ahead=$(
-    echo "$future_weather" | awk -F'│' '
+    echo "$future_weather" | awk '
     # REGRA 1: Para as linhas de cabeçalho de dia
      /(Sáb|Dom|Seg|Ter|Qua|Qui|Sex)/ {
         if (match($0, /(Sáb|Dom|Seg|Ter|Qua|Qui|Sex)[^├]*/)) {
@@ -36,6 +36,30 @@ days_ahead=$(
             gsub(/^[[:space:]]+|[[:space:]]+$|[├┤]/, "", future_dates); 
             
             print "\nPrevisão para: " future_dates "";
+        }
+    }
+    /°C/{
+
+        linha = $0;
+        gsub(/<[^>]*>/, "", linha);
+
+        periodo[1] = "Manhã";
+        periodo[2] = "Meio-dia";
+        periodo[3] = "Tarde";
+        periodo[4] = "Noite";
+
+        resto = linha;
+
+        count = 1;
+
+        while (match(resto, /[+-][0-9]+\([0-9]+\) °C/) && count <=4){
+        
+            temp = substr(resto, RSTART, RLENGTH);
+            gsub(/^[ \t]+|[ \t]+$/, "", temp);
+            print periodo[count] ":    " temp;
+            resto = substr(resto, RSTART + RLENGTH);
+
+            count++;
         }
     }
     '
